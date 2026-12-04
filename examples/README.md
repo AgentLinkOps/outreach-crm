@@ -1,6 +1,15 @@
 # Review your first sequence
 
-From the checkout, run this offline exercise on macOS or Linux. It uses two fictional addresses and a temporary workspace. You can try it before connecting any mailbox.
+This exercise uses fictional addresses and a temporary workspace. You can try it before connecting any mailbox.
+
+If you downloaded the single-file CLI, run these two commands from the folder containing `outreach-crm.pyz`. Then use the walkthrough below, replacing `./outreach-crm` with `python3 outreach-crm.pyz` and `examples/first-sequence.json` with `first-sequence.json`. The exercise runs offline once you have the sample.
+
+```sh
+curl -fLO https://raw.githubusercontent.com/AgentLinkOps/outreach-crm/v0.4.0/examples/first-sequence.json
+python3 outreach-crm.pyz --version
+```
+
+From a source checkout, run:
 
 ```sh
 sample_dir="$(mktemp -d)"

@@ -6,9 +6,19 @@ Outreach CRM helps you and your AI agent keep track of who you’re emailing, wh
 
 Paste this into an agent that can run commands on a Mac or Linux machine. You can try the sample before connecting your email.
 
-> Open https://github.com/AgentLinkOps/outreach-crm and follow the Outreach CRM skill. Run the offline demo with the sample contacts. Tell me which mailboxes have a draft due and where you saved the data. Then walk me through the two-message example so I can see exactly what I would be approving. Keep this offline and send nothing.
+> Open https://github.com/AgentLinkOps/outreach-crm and follow “Download and try it” on the machine where my data should live. Check the Python and SQLite requirements, then run the offline demo with the sample contacts. Tell me which mailboxes have a draft due and where you saved the data. Then walk me through the two-message example so I can see exactly what I would be approving. Keep this offline and send nothing.
 
 In the demo, you should see two sample mailboxes with one draft due in each. In the walkthrough, you’ll see an opening email and a follow-up for one fictional contact. Both are waiting for review.
+
+## Download and try it
+
+On a Mac or Linux machine with Python 3.10+ and SQLite 3.38+ with JSON support, paste this into a terminal. It downloads the CLI into the current directory and opens a fictional campaign. You can use it without a GitHub account, Git, npm, or administrator access.
+
+```sh
+curl -fL https://github.com/AgentLinkOps/outreach-crm/releases/latest/download/outreach-crm.pyz -o outreach-crm.pyz && python3 outreach-crm.pyz demo
+```
+
+You can also [download the CLI](https://github.com/AgentLinkOps/outreach-crm/releases/latest/download/outreach-crm.pyz) and run `python3 outreach-crm.pyz demo` from the download directory. Run `python3 outreach-crm.pyz doctor` to check the runtime before setting up a real project. For an agent with chat-only access, run the command on your own computer or give the agent access to a machine with a terminal and persistent storage.
 
 ## What you can do
 

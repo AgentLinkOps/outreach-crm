@@ -24,6 +24,7 @@ def parser():
             sub.add_argument(field)
         return sub
 
+    commands.add_parser("demo", help="Open an offline sample campaign")
     command("doctor")
     command("init").add_argument("--workspace")
     command("upgrade")
@@ -231,6 +232,10 @@ def execute(store, args):
 def main():
     args = parser().parse_args()
     try:
+        if args.command == "demo":
+            import demo
+            demo.main()
+            return 0
         if args.command == "doctor":
             result = doctor.inspect(args.db)
         elif args.command == "init":

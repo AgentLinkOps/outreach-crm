@@ -8,6 +8,7 @@ import stat
 import time
 import uuid
 from contextlib import closing, contextmanager
+from importlib.resources import files
 from pathlib import Path
 
 SCHEMA = 4
@@ -117,7 +118,7 @@ class Store:
     @staticmethod
     def additive_schema(version):
         migrations = ("agent-schema.sql", "integration-schema.sql", "agent-provider-schema.sql")
-        return "".join(Path(__file__).with_name(name).read_text() for name in migrations[version - 1:])
+        return "".join(files(__package__).joinpath(name).read_text() for name in migrations[version - 1:])
 
     def __enter__(self):
         return self
@@ -131,7 +132,7 @@ class Store:
         with new_file(path) as target, cls(target, initializing=True) as store:
             require(store.db.execute("PRAGMA journal_mode = WAL").fetchone()[0] == "wal",
                     "SQLite WAL unavailable")
-            schema = Path(__file__).with_name("schema.sql").read_text()
+            schema = files(__package__).joinpath("schema.sql").read_text()
             store.db.executescript("BEGIN IMMEDIATE;\n" + schema + cls.additive_schema(1))
             store.db.execute("INSERT INTO workspace VALUES (1, ?)", (workspace,))
             store.db.execute(f"PRAGMA user_version = {SCHEMA}")
