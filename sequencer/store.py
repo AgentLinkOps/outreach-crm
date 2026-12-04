@@ -10,7 +10,7 @@ import uuid
 from contextlib import closing, contextmanager
 from pathlib import Path
 
-SCHEMA = 3
+SCHEMA = 4
 SCAN_MAX_AGE = 300
 IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,127}")
 ADDRESS = re.compile(r"[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
@@ -105,13 +105,18 @@ class Store:
         with cls(path, initializing=True) as store:
             if store.version == SCHEMA:
                 return
-            require(store.version in {1, 2}, "unsupported original schema")
-            store.db.executescript("BEGIN IMMEDIATE;\n" + cls.additive_schema(store.version)
-                                   + f"\nPRAGMA user_version = {SCHEMA}; COMMIT;")
+            require(store.version in {1, 2, 3}, "unsupported original schema")
+            # Rebuild the parent table inside one transaction without cascading child rows.
+            store.db.execute("PRAGMA foreign_keys = OFF")
+            store.db.executescript("BEGIN IMMEDIATE;\n" + cls.additive_schema(store.version))
+            require(store.db.execute("PRAGMA foreign_key_check").fetchone() is None,
+                    "mailbox migration has an invalid reference")
+            store.db.execute(f"PRAGMA user_version = {SCHEMA}")
+            store.db.commit()
 
     @staticmethod
     def additive_schema(version):
-        migrations = ("agent-schema.sql", "integration-schema.sql")
+        migrations = ("agent-schema.sql", "integration-schema.sql", "agent-provider-schema.sql")
         return "".join(Path(__file__).with_name(name).read_text() for name in migrations[version - 1:])
 
     def __enter__(self):
@@ -168,7 +173,7 @@ class Store:
         if mode == "direct":
             validate_profile(provider, settings)
         else:
-            require(provider in {"gmail", "zoho"} and settings == {}, "invalid native mailbox profile")
+            require(provider in {"gmail", "zoho", "agent"} and settings == {}, "invalid native mailbox profile")
         self.db.execute(
             """INSERT INTO mailboxes(id, sender, provider, settings, credential_ref, daily_cap, mode)
                VALUES (?, ?, ?, ?, ?, ?, ?)""",

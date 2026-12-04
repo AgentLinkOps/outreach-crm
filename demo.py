@@ -12,8 +12,8 @@ def main():
     state = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state")
     directory = state / "outreach-crm-demo"
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
-    # Use a fresh synthetic fixture after approvals gained schedule binding.
-    database = directory / "sample-v2.sqlite"
+    # Use a fresh synthetic fixture when the workspace schema changes.
+    database = directory / "sample-v3.sqlite"
     if database.exists():
         with Store(database, readonly=True) as store:
             result = preview(store, PROJECT)

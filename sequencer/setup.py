@@ -16,6 +16,8 @@ def configure(path, project, profile):
         store.db.execute("INSERT OR IGNORE INTO projects(id) VALUES (?)", (project,))
         store.check_project(project)
         current = store.db.execute("SELECT * FROM mailboxes WHERE id=?", (profile["mailbox"],)).fetchone()
+        if profile["mode"] == "native" and profile.get("provider") is None:
+            profile["provider"] = current["provider"] if current is not None else "agent"
         if current is None:
             store.mailbox(**profile)
         else:

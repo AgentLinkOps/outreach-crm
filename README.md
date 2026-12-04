@@ -20,7 +20,7 @@ To use this checkout from another directory, symlink its executable into a direc
 
 ## Set up a real project
 
-- **Already use an email agent?** [Bind its sender address](sequencer/AGENT-SETUP.md#2-choose-how-mail-leaves). Review drafts in your existing workflow and record observed sends and replies.
+- **Already connected email to Grok Bot or another agent?** [Bind its sender address](sequencer/AGENT-SETUP.md#2-choose-how-mail-leaves). Use your existing mail connection and this repo on its own. The guide covers full mailbox access, read-only access, and draft-only connections.
 - **Connecting a mailbox directly?** Follow the [Gmail](sequencer/README.md#gmail-and-google-workspace) or [Zoho](sequencer/README.md#zoho-mail) instructions. Preview due work before approving a specific message.
 - **Using AgentLinkOps Campaigns?** [Import a selected campaign handoff](sequencer/AGENT-SETUP.md#import-from-agentlinkops-campaigns) and return verified outcomes with the original record IDs.
 - **Connecting a shell or MCP agent?** [Configure the project-scoped tools](sequencer/AGENT-SETUP.md#4-give-the-agent-tools). Run `python3 -m sequencer --help` for the CLI reference.

@@ -52,6 +52,16 @@ class AgentTests(unittest.TestCase):
         self.store.campaign(PROJECT, "example", "active")
         return [s["slot"] for s in p["slots"]]
 
+    def test_provider_neutral_setup_preserves_existing_native_binding(self):
+        generic = setup.native_profile("external", "external@fixture.invalid", None, 5)
+        setup.configure(self.path, PROJECT, generic)
+        self.assertEqual(self.store.profile("external")["provider"], "agent")
+        self.assertEqual(native.due(self.store, PROJECT, "external")["pending"], [])
+        setup.configure(self.path, PROJECT, self.profile | {"provider": None})
+        self.assertEqual(self.store.profile(MAILBOX)["provider"], "gmail")
+        with self.assertRaises(Refused):
+            setup.configure(self.path, PROJECT, generic | {"provider": "zoho"})
+
     def test_setup_is_rerunnable_without_overwriting_cap_or_identity(self):
         self.store.cap(MAILBOX, 0)
         result = setup.configure(self.path, PROJECT, self.profile)
@@ -254,4 +264,4 @@ class AgentTests(unittest.TestCase):
             self.assertEqual(installed.profile("old-gmail")["mode"], "direct")
             self.assertEqual(installed.db.execute("SELECT state FROM attempts").fetchone()[0], "unknown")
             self.assertEqual(installed.db.execute("SELECT wait_seconds FROM queue").fetchone()[0], 0)
-            self.assertEqual(installed.version, 3)
+            self.assertEqual(installed.version, 4)

@@ -1,8 +1,8 @@
-# Set up your sequencer
+# Use Outreach CRM with your email agent
 
 Give this prompt to your agent from the directory containing the `sequencer/` package:
 
-> Set up Outreach CRM for one project. Ask which sender mailbox I want and whether to use your existing email connection or connect it directly. Run the offline example first. Then run setup for my chosen mailbox and show me the project status. Keep all campaigns paused until I review the exact packet and ask to start. Log actual Sent and reply evidence only. If a draft or send might already exist, look up the original.
+> Use Outreach CRM with the email account I already connected to you. Run the offline demo, confirm the sender address with me, and set up one project on persistent storage. Show me a sample sequence for review. Leave it paused.
 
 ## 1. Try it offline
 
@@ -18,14 +18,25 @@ You should see a private fixture workspace, two due sample drafts, and zero send
 
 ## 2. Choose how mail leaves
 
-**Use the agent’s existing connection.** Confirm which account the agent can actually read and draft from. Then bind that address and keep its mailbox grant in the agent.
+**Already connected email to Grok Bot or another agent?** Use that connection. From the checkout on the machine that will keep the database, substitute the From address shown in your mail connection:
 
 ```sh
-python3 -m sequencer setup my-project --native-from me@example.com
+python3 -m sequencer setup my-project --agent-from me@example.com
 python3 -m sequencer preview my-project
 ```
 
-The default is a Gmail profile named `mail` with a five-reservation UTC daily cap. Set `--mailbox-id`, `--provider` or `--daily-cap` during first setup. Use `cap` for later changes. The sequencer stores a reference and the From identity. It receives no Gmail token. The agent must support actual draft/read operations. With read-only mail access, have the user create and send the reviewed draft, then collect exact Sent data. Review and send in the native mailbox or agent. The sequencer's tools have no email send operation.
+Setup saves the sender address locally. The result names your project, mailbox (`mail` by default), and database path. It does not contact the email provider or ask for a token. The same command works with an agent-managed Outlook, Gmail, Zoho, or other mailbox. Give each additional mailbox its own `--mailbox-id`. Existing setups can continue using `--native-from`.
+
+Choose the next step based on what your agent can actually do:
+
+| Mail access | What to do |
+| --- | --- |
+| Can create drafts and read Sent and replies | Stage the sequence below. After approval, let the agent prepare the draft in your mailbox. Record delivery from the matching Sent message. |
+| Can read mail but cannot draft | Have the agent reserve the reviewed draft and show you its exact text. Create and send it yourself, then have the agent read Sent. |
+| Can draft or send but cannot read the required Sent headers | Use the CRM for preparation and review. Keep the original reservation pending until you can verify delivery. Follow-ups depend on that evidence. |
+| No mailbox connection yet | Run the offline demo or stage a paused sequence. Connect email in your agent when ready, or use the direct setup below. |
+
+The agent needs shell access on the database host or a connection to the project-scoped MCP server. For a chat-only agent, run the CLI yourself on a computer with persistent storage. See [the agent tools](#4-give-the-agent-tools) for the precise Sent and reply fields.
 
 **Connect directly.** Use a private profile with the settings in the [operator guide](README.md).
 
@@ -38,9 +49,11 @@ Follow the provider-specific authorization and `diagnose` steps in the operator 
 
 Both paths default to `~/.local/state/portable-sequencer/workspace.sqlite` (or the XDG state directory). Supply `--db /private/path/workspace.sqlite` **before** the command to use another file. To upgrade an earlier candidate DB, stop its writers, make an integrity-checked backup with the previous candidate's `backup` command and run `upgrade` on an offline copy. Check attempt counts and directory ownership before replacing the original. Old direct mailbox and attempt histories remain direct. Set up another project or mailbox by rerunning `setup` with distinct IDs. To share a mailbox deliberately, bind the existing ID with `bind-mailbox PROJECT MAILBOX`. A mailbox already bound to one credential and transport cannot be switched by a packet.
 
-## 3. Hand off a sequence from AgentLinkOps
+<a id="3-hand-off-a-sequence-from-agentlinkops"></a>
 
-Use the selected prospect/contact and the reviewed copy from your Campaigns workflow. Have the customer agent produce a mode-600 JSON file using this receiver format, or pass the same object to `stage_sequence`.
+## 3. Stage your first sequence
+
+Use a prospect and reviewed copy from your own workflow. You can run this entire example with just the repo. Save the example as an owner-only JSON file (mode 600) and substitute your project, mailbox, approved recipient and sender. An MCP agent can pass the same object to `stage_sequence`. AgentLinkOps customers can also [import a Campaigns handoff](#import-from-agentlinkops-campaigns).
 
 ```json
 {
@@ -59,7 +72,7 @@ Use the selected prospect/contact and the reviewed copy from your Campaigns work
 }
 ```
 
-The first step's zero delay means due once approved and active. Later steps are due relative to the prior **observed Sent time**. Each sequence has up to ten plain-text steps with the same thread subject. Use the exact effective copy, including any required native Gmail signature, and follow the provider's permitted-use rules. Staging a new campaign leaves it paused. Keep the same packet ID for exact replay. A changed packet under that ID fails. If revision is needed, use the existing local copy revision controls for the original enrollment and review the new draft. Keep the original episode and source identity.
+The first step's zero delay means due once approved and active. Later steps are due relative to the prior **observed Sent time**. Each sequence has up to ten plain-text steps with the same thread subject. Use the exact effective copy, including any mailbox signature, and follow the provider's permitted-use rules. Staging a new campaign leaves it paused. Keep the same packet ID for exact replay. A changed packet under that ID fails. If revision is needed, use the existing local copy revision controls for the original enrollment and review the new draft. Keep the original episode and source identity.
 
 ```sh
 python3 -m sequencer stage-packet my-project /private/sequence.json
@@ -68,7 +81,7 @@ python3 -m sequencer approve-packet my-project reviewed-packet-001 DIGEST --revi
 python3 -m sequencer campaign my-project editorial-followups active
 ```
 
-The operator performs the last two steps after inspecting the exact proposal and recipient. The agent tool set cannot approve or activate a campaign. An agent with general shell permissions must also be told to leave those commands to the operator. AgentLinkOps remains the source of the selected prospect/contact and receives only selected attributed outcomes. This file is a supported **receiver format** for the customer-side candidate. It does not add a deployed AgentLinkOps button or require a hosted dependency.
+The operator performs the last two steps after inspecting the exact proposal and recipient. The agent tool set cannot approve or activate a campaign. An agent with general shell permissions must also be told to leave those commands to the operator. Your project and sequence stay in the local database.
 
 ## 4. Give the agent tools
 

@@ -27,10 +27,11 @@ def parser():
     command("upgrade")
     wizard = command("setup", "project")
     source = wizard.add_mutually_exclusive_group(required=True)
-    source.add_argument("--native-from")
+    source.add_argument("--agent-from", "--native-from", dest="native_from", metavar="ADDRESS",
+                        help="Use the mailbox already connected to your agent")
     source.add_argument("--mailbox-profile")
     wizard.add_argument("--mailbox-id", default="mail")
-    wizard.add_argument("--provider", choices=["gmail", "zoho"], default="gmail")
+    wizard.add_argument("--provider", choices=["agent", "gmail", "zoho"], help="Optional label for agent-managed mailboxes")
     wizard.add_argument("--daily-cap", type=int, default=5)
     command("stage-packet", "project", "file")
     command("stage-agentlinkops", "project", "file")
@@ -90,6 +91,7 @@ def private_json(path):
 
 
 def connect(profile, args):
+    require(profile["mode"] == "direct", "use the email connection in your agent for this mailbox")
     require(profile["state"] == "configured", "mailbox is disconnected or revoked")
     require(args.credential_dir, "credential directory required")
     return adapter(profile, args.credential_dir)
