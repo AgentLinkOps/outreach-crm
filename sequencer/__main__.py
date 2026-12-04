@@ -51,7 +51,7 @@ def parser():
     tick.add_argument("--execute", action="store_true")
     tick.add_argument("--credential-dir")
     command("rehearse")
-    command("grok-preview", "project")
+    commands.add_parser("preview", aliases=["grok-preview"], help="Read project status offline").add_argument("project")
     command("backup").add_argument("path", type=Path)
     load = command("import-legacy", "snapshot")
     load.add_argument("--backup", required=True)
@@ -128,7 +128,7 @@ def execute(store, args):
         case "tick":
             store.check_project(args.project)
             return worker.tick(store, args.project, lambda profile: connect(profile, args), execute=args.execute)
-        case "grok-preview":
+        case "preview" | "grok-preview":
             return rehearsal.preview(store, args.project)
         case "backup":
             store.backup(args.path)
@@ -239,7 +239,7 @@ def main():
         elif args.command == "rehearse":
             result = rehearsal.seed(args.db)
         else:
-            with Store(args.db, readonly=args.command == "grok-preview") as store:
+            with Store(args.db, readonly=args.command in {"preview", "grok-preview"}) as store:
                 result = execute(store, args)
         print(json.dumps(result, indent=2))
         return 2 if result.get("state") in {"unknown", "hold"} else 0

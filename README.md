@@ -1,15 +1,34 @@
 # Outreach CRM
 
-Manage outreach campaigns, review drafts, and record replies in a local SQLite workspace. Give your agent this instruction to try it:
+Outreach CRM keeps campaigns, approved drafts, replies, and opt-outs in a local SQLite database. Run it from a terminal, give your agent the [CRM skill](skills/outreach-crm/SKILL.md), or connect an MCP client to your project. Each workspace can contain multiple projects and mailboxes.
 
-> From the Outreach CRM checkout, run python3 demo.py. Show me the sample campaign, the mailboxes with a draft due, and where the database lives.
+## Try a sample campaign
 
-The demo uses synthetic records and works offline. It needs macOS or Linux, Python 3.10 or newer, and SQLite 3.38 or newer with JSON functions. Run it again to reopen the same sample workspace.
+On macOS or Linux, use Python 3.10+ with SQLite 3.38+ and JSON support. The demo uses the Python standard library and works offline after download.
 
-For your own project, follow [agent setup](sequencer/AGENT-SETUP.md). Choose an existing agent email connection or a direct Gmail or Zoho mailbox. Agents with shell access can use the CLI. Agents with local MCP support can connect over stdio. If your agent runs on a server, keep the workspace on persistent local storage on that server.
+```sh
+git clone https://github.com/AgentLinkOps/outreach-crm.git
+cd outreach-crm
+python3 demo.py
+```
 
-AgentLinkOps customers can stage a reviewed Campaigns handoff and return selected outcomes using the [operator guide](sequencer/README.md#optional-agentlinkops-outcome-handoff). The guide also covers migration, backups, message approval and recovery.
+Or give your agent the repository URL and ask: **“Run the offline demo, show me which mailboxes have a draft due, and tell me where the data lives.”**
 
-For an agent that loads skills, use the [Outreach CRM skill](skills/outreach-crm/SKILL.md). To use the CLI directly, run `python3 -m sequencer --help` from this checkout.
+You should see campaign `example`, a Gmail and a Zoho mailbox each with `due_draft: true`, and `attempt_count: 0`. The output includes the database path. Run the demo again to reopen the same sample.
 
-Released under the [Apache License, Version 2.0](LICENSE).
+To use this checkout from another directory, symlink its executable into a directory on your PATH. For example, after creating `~/.local/bin`, run `ln -s "$PWD/outreach-crm" "$HOME/.local/bin/outreach-crm"` from the checkout. Run `outreach-crm --help` to verify the installation.
+
+## Set up a real project
+
+- **Already use an email agent?** [Bind its sender address](sequencer/AGENT-SETUP.md#2-choose-how-mail-leaves). Review drafts in your existing workflow and record observed sends and replies.
+- **Connecting a mailbox directly?** Follow the [Gmail](sequencer/README.md#gmail-and-google-workspace) or [Zoho](sequencer/README.md#zoho-mail) instructions. Preview due work before approving a specific message.
+- **Using AgentLinkOps Campaigns?** [Import a selected campaign handoff](sequencer/AGENT-SETUP.md#import-from-agentlinkops-campaigns) and return verified outcomes with the original record IDs.
+- **Connecting a shell or MCP agent?** [Configure the project-scoped tools](sequencer/AGENT-SETUP.md#4-give-the-agent-tools). Run `python3 -m sequencer --help` for the CLI reference.
+
+Use persistent local storage on the machine that owns the database. The demo and operational workspace use separate files. For an existing installation, follow the [backup and recovery guide](sequencer/README.md#reservation-and-recovery) before upgrading or importing data.
+
+## Help and contributions
+
+[Report a reproducible issue](https://github.com/AgentLinkOps/outreach-crm/issues) with the command, expected result, and actual result using fictional records. See [contributing](CONTRIBUTING.md) for local checks and [releases](https://github.com/AgentLinkOps/outreach-crm/releases) for tagged versions.
+
+[Apache License, Version 2.0](LICENSE)

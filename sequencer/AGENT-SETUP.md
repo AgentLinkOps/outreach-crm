@@ -2,7 +2,7 @@
 
 Give this prompt to your agent from the directory containing the `sequencer/` package:
 
-> Set up Portable Sequencer for one project. Ask which sender mailbox I want and whether to use your existing email connection or connect it directly. Run the offline example first. Then run setup for my chosen mailbox and show me the project status. Keep all campaigns paused until I review the exact packet and ask to start. Log actual Sent and reply evidence only. If a draft or send might already exist, look up the original.
+> Set up Outreach CRM for one project. Ask which sender mailbox I want and whether to use your existing email connection or connect it directly. Run the offline example first. Then run setup for my chosen mailbox and show me the project status. Keep all campaigns paused until I review the exact packet and ask to start. Log actual Sent and reply evidence only. If a draft or send might already exist, look up the original.
 
 ## 1. Try it offline
 
@@ -11,7 +11,7 @@ Python 3.10+ and SQLite 3.38+ on a Mac or Linux machine. No Fleet or account is 
 ```sh
 demo_dir="$(mktemp -d)"
 python3 -m sequencer --db "$demo_dir/workspace.sqlite" rehearse
-python3 -m sequencer --db "$demo_dir/workspace.sqlite" grok-preview grok-rehearsal
+python3 -m sequencer --db "$demo_dir/workspace.sqlite" preview grok-rehearsal
 ```
 
 You should see a private fixture workspace, two due sample drafts, and zero send attempts. Install the same source on your computer, a customer server, or the bot's machine if its storage survives restarts. Keep a single running copy of the database on a local disk. An automated direct worker needs a machine that is available when it should run.
@@ -22,7 +22,7 @@ You should see a private fixture workspace, two due sample drafts, and zero send
 
 ```sh
 python3 -m sequencer setup my-project --native-from me@example.com
-python3 -m sequencer grok-preview my-project
+python3 -m sequencer preview my-project
 ```
 
 The default is a Gmail profile named `mail` with a five-reservation UTC daily cap. Set `--mailbox-id`, `--provider` or `--daily-cap` during first setup. Use `cap` for later changes. The sequencer stores a reference and the From identity. It receives no Gmail token. The agent must support actual draft/read operations. With read-only mail access, have the user create and send the reviewed draft, then collect exact Sent data. Review and send in the native mailbox or agent. The sequencer's tools have no email send operation.

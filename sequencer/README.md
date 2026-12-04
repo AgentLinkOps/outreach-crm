@@ -8,7 +8,7 @@ Start with the [copy-paste agent setup](AGENT-SETUP.md) for native email trackin
 
 From the checkout, run `demo_dir="$(mktemp -d)"`, then
 `python3 -m sequencer --db "$demo_dir/workspace.sqlite" rehearse` to create a synthetic workspace.
-Run `python3 -m sequencer --db "$demo_dir/workspace.sqlite" grok-preview grok-rehearsal` to read the
+Run `python3 -m sequencer --db "$demo_dir/workspace.sqlite" preview grok-rehearsal` to read the
 redacted project status without credentials. Both mailboxes should show a due synthetic draft.
 
 ## Local workflow
