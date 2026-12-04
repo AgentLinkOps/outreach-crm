@@ -1,6 +1,10 @@
 # Outreach CRM
 
-Outreach CRM keeps campaigns, approved drafts, replies, and opt-outs in a local SQLite database. Run it from a terminal, give your agent the [CRM skill](skills/outreach-crm/SKILL.md), or connect an MCP client to your project. Each workspace can contain multiple projects and mailboxes.
+Outreach CRM is a local SQLite outreach CRM and email sequencer for agents. Track contacts and campaigns, stage an opening email and timed follow-ups, and review the exact copy and timing of each step before approving it.
+
+When a follow-up comes due, the sequencer checks for evidence that the previous email was sent. A recorded reply holds the sequence, and a recorded opt-out blocks further outreach to that address. Use your agent’s existing mailbox connection or run the direct Gmail or Zoho worker.
+
+Run it from a terminal, give your agent the [CRM skill](skills/outreach-crm/SKILL.md), or connect an MCP client. One workspace can hold multiple projects and mailboxes.
 
 ## Try a sample campaign
 

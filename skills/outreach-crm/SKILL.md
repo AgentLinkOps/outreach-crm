@@ -1,6 +1,6 @@
 ---
 name: outreach-crm
-description: Set up a local SQLite outreach workspace, review campaign drafts and record verified outcomes using the Outreach CRM CLI or project-scoped MCP server.
+description: Manage a local SQLite outreach CRM and email sequencer. Stage opening emails and timed follow-ups, review each step, and record verified outcomes using the Outreach CRM CLI or project-scoped MCP server.
 ---
 
 Start in the Outreach CRM checkout on the machine that owns the workspace. For a first look, run `python3 demo.py`. Read its JSON output back to the user, including the database path, due drafts and attempt count. The example is reusable and separate from their operational database.
