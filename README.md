@@ -1,14 +1,36 @@
 # Outreach CRM
 
-Outreach CRM is a local SQLite outreach CRM and email sequencer for agents. Track contacts and campaigns, stage an opening email and timed follow-ups, and review the exact copy and timing of each step before approving it.
+Outreach CRM helps you and your AI agent keep track of who you’re emailing, what you’ve sent, and who needs a follow-up. It combines a contact tracker with an email sequencer. You can plan an introduction and a follow-up together, then review the wording and timing of each email before approving it.
 
-When a follow-up comes due, the sequencer checks for evidence that the previous email was sent. A recorded reply holds the sequence, and a recorded opt-out blocks further outreach to that address. Use your agent’s existing mailbox connection or run the direct Gmail or Zoho worker.
+## Try it with your agent
 
-Run it from a terminal, give your agent the [CRM skill](skills/outreach-crm/SKILL.md), or connect an MCP client. One workspace can hold multiple projects and mailboxes.
+Paste this into an agent that can run commands on a Mac or Linux machine. You can try the sample before connecting your email.
 
-## Try a sample campaign
+> Open https://github.com/AgentLinkOps/outreach-crm and follow the Outreach CRM skill. Run the offline demo with the sample contacts. Tell me which mailboxes have a draft due and where you saved the data. Then walk me through the two-message example so I can see exactly what I would be approving. Keep this offline and send nothing.
 
-On macOS or Linux, use Python 3.10+ with SQLite 3.38+ and JSON support. The demo uses the Python standard library and works offline after download.
+In the demo, you should see two sample mailboxes with one draft due in each. In the walkthrough, you’ll see an opening email and a follow-up for one fictional contact. Both are waiting for review.
+
+## What you can do
+
+- **Keep track of conversations.** Group contacts by project and campaign. Ask your agent which messages are awaiting review and which have a confirmed send.
+- **Plan follow-ups.** Choose when the next email is due. The sequencer checks that the previous email was sent before a follow-up can go out.
+- **Handle replies and opt-outs.** A recorded reply pauses that contact’s sequence for review. A recorded opt-out blocks further outreach to the address across your workspace.
+- **Work with your mailbox.** Use an email connection your agent already has, or connect Gmail or Zoho Mail directly. A draft-only connection lets you prepare messages for manual sending.
+- **Keep your records on your machine.** Your campaigns live in a local database on the computer or server you choose.
+
+## Start your first campaign
+
+Give your agent the project name, the sender address you want to use, and the draft you want to review. For example:
+
+> Set up a project called partner-introductions. Use the mailbox already connected to my agent if it supports this workflow. Tell me what you can draft, send, and read with that connection. Ask me for one contact, my opening email, and when I want to follow up. Show me the recipient, wording, and timing before I approve anything.
+
+If you already use AgentLinkOps Campaigns, your agent can [bring a selected campaign into the CRM](sequencer/AGENT-SETUP.md#import-from-agentlinkops-campaigns).
+
+## For agents and technical operators
+
+Start with the [CRM skill](skills/outreach-crm/SKILL.md) for the agent’s workflow or the [setup guide](sequencer/AGENT-SETUP.md) for mailbox permissions, persistent storage, and CLI or MCP access. The [operator reference](sequencer/README.md) covers direct Gmail and Zoho connections, send limits, and recovery.
+
+To run the offline demo yourself, use macOS or Linux with Python 3.10+ and SQLite 3.38+ with JSON support.
 
 ```sh
 git clone https://github.com/AgentLinkOps/outreach-crm.git
@@ -16,24 +38,7 @@ cd outreach-crm
 python3 demo.py
 ```
 
-Or give your agent the repository URL and ask: **“Run the offline demo, show me which mailboxes have a draft due, and tell me where the data lives.”**
-
-You should see campaign `example`, a Gmail and a Zoho mailbox each with `due_draft: true`, and `attempt_count: 0`. The output includes the database path. Run the demo again to reopen the same sample.
-
-To use this checkout from another directory, symlink its executable into a directory on your PATH. For example, after creating `~/.local/bin`, run `ln -s "$PWD/outreach-crm" "$HOME/.local/bin/outreach-crm"` from the checkout. Run `outreach-crm --help` to verify the installation.
-
-## Review a campaign before connecting email
-
-[Try the two-message walkthrough](examples/README.md) to stage a fictional sequence, find it again by campaign, and inspect the exact draft before approval. A shell agent uses `sequences PROJECT`; an MCP agent uses `list_sequences` and `review_sequence`. Run `./outreach-crm doctor` to check the Python runtime and selected workspace offline.
-
-## Set up a real project
-
-- **Already connected email to your agent?** [Bind its sender address](sequencer/AGENT-SETUP.md#2-choose-how-mail-leaves). Use your existing mail connection and this repo on its own. The guide covers full mailbox access, read-only access, and draft-only connections.
-- **Connecting a mailbox directly?** Follow the [Gmail](sequencer/README.md#gmail-and-google-workspace) or [Zoho](sequencer/README.md#zoho-mail) instructions. Preview due work before approving a specific message.
-- **Using AgentLinkOps Campaigns?** [Import a selected campaign handoff](sequencer/AGENT-SETUP.md#import-from-agentlinkops-campaigns) and return verified outcomes with the original record IDs.
-- **Connecting a shell or MCP agent?** [Configure the project-scoped tools](sequencer/AGENT-SETUP.md#4-give-the-agent-tools). Run `python3 -m sequencer --help` for the CLI reference.
-
-Use persistent local storage on the machine that owns the database. The demo and operational workspace use separate files. For an existing installation, follow the [backup and recovery guide](sequencer/README.md#reservation-and-recovery) before upgrading or importing data.
+Follow the [two-message walkthrough](examples/README.md) to inspect a sequence. Run `./outreach-crm doctor` to check your local environment or `./outreach-crm --help` for all commands.
 
 ## Help and contributions
 
