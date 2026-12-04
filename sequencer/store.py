@@ -88,6 +88,7 @@ class Store:
         mode = "ro" if readonly else "rw"
         self.db = sqlite3.connect(self.path.as_uri() + "?mode=" + mode, uri=True, isolation_level=None)
         self.db.row_factory = sqlite3.Row
+        self.db.create_function("approval_digest", 8, digest, deterministic=True)
         self.db.execute("PRAGMA foreign_keys = ON")
         if not readonly:
             self.db.execute("PRAGMA synchronous = FULL")
@@ -253,7 +254,7 @@ class Store:
         slot = digest(enrollment, step)
         with self.write():
             row = self.message_context(enrollment)
-            version = digest(row["sender"], row["recipient"], enrollment, step, subject, body)
+            version = digest(row["sender"], row["recipient"], enrollment, step, subject, body, due, wait_seconds)
             require(not self.attempt_exists(slot), "slot already reserved")
             prior = self.db.execute("SELECT version FROM queue WHERE id = ?", (slot,)).fetchone()
             self.db.execute(
@@ -287,8 +288,16 @@ class Store:
     def decide(self, slot, version, decision, reviewer):
         require(isinstance(reviewer, str) and reviewer.strip(), "reviewer required")
         with self.write():
-            row = self.db.execute("SELECT version FROM queue WHERE id = ?", (slot,)).fetchone()
+            row = self.db.execute(
+                """SELECT q.version, approval_digest(m.sender, p.recipient, e.id, q.step,
+                          v.subject, v.body, q.due, q.wait_seconds) AS current_digest
+                   FROM queue q JOIN copy_versions v ON (v.slot,v.digest)=(q.id,q.version)
+                   JOIN enrollments e ON e.id=q.enrollment JOIN mailboxes m ON m.id=e.mailbox
+                   JOIN prospects p ON (p.project,p.id)=(e.project,e.prospect) WHERE q.id=?""", (slot,)
+            ).fetchone()
             require(row is not None and row["version"] == version, "approval must identify the current exact draft")
+            require(decision != "approve" or version == row["current_digest"],
+                    "restage and review the draft with its due time and follow-up delay")
             require(not self.attempt_exists(slot), "slot already reserved")
             self.db.execute("INSERT INTO decisions(slot, digest, decision, reviewer, at) VALUES (?, ?, ?, ?, ?)",
                             (slot, version, decision, reviewer, now()))
@@ -324,6 +333,7 @@ class Store:
                                                         = (previous.id, previous.version)
                WHERE e.mailbox = ? AND (? IS NULL OR e.project = ?)
                  AND (? IS NULL OR q.id = ?) AND q.due <= ? AND d.digest = q.version AND d.decision = 'approve'
+                 AND q.version = approval_digest(m.sender, p.recipient, e.id, q.step, v.subject, v.body, q.due, q.wait_seconds)
                  AND c.state = 'active' AND e.stopped IS NULL AND j.imported = 0
                  AND m.state = 'configured'
                  AND (q.step = 1 OR (r.slot IS NOT NULL AND r.at + q.wait_seconds <= ? AND v.subject = previous_copy.subject))
@@ -361,6 +371,12 @@ class Store:
         self.db.execute("INSERT INTO attempts VALUES (?, ?, ?, ?, ?, 'begun')",
                         (row["id"], row["approval"], mailbox, internet_id, at))
         return dict(row) | {"internet_id": internet_id}
+
+    def mailbox_needs_reconciliation(self, mailbox):
+        return self.db.execute(
+            "SELECT 1 FROM attempts WHERE mailbox=? AND state IN ('begun','unknown') LIMIT 1",
+            (mailbox,),
+        ).fetchone() is not None
 
     def pending_readback(self, mailbox, *, project=None):
         return self.db.execute(
@@ -437,6 +453,11 @@ class Store:
                ORDER BY e.id, q.step DESC""",
             (mailbox, slot, slot, event.at or at, event.sender, event.thread_id, encoded(event.references)),
         ).fetchall()
+        if slot is None and event.kind == "opt_out" and self.db.execute(
+            """SELECT 1 FROM enrollments e JOIN prospects p ON (p.project,p.id)=(e.project,e.prospect)
+               WHERE e.mailbox=? AND p.recipient=? LIMIT 1""", (mailbox, event.sender),
+        ).fetchone():
+            self.suppress("email", event.sender, "opt_out")
         for row in rows:
             sender_hash = hashlib.sha256(event.sender.encode()).hexdigest()
             accepted = self.db.execute(
@@ -446,7 +467,7 @@ class Store:
             )
             if accepted.rowcount:
                 self.db.execute("UPDATE enrollments SET stopped = coalesce(stopped, ?) WHERE id = ?",
-                                (event.kind, row["id"]))
+                                (event.kind if event.sender == row["recipient"] else "needs_review", row["id"]))
                 if event.kind == "opt_out" and event.sender == row["recipient"]:
                     self.suppress("email", row["recipient"], "opt_out")
                 if event.kind in {"reply", "opt_out"} and event.sender == row["recipient"] and event.at:

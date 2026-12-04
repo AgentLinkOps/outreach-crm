@@ -107,6 +107,29 @@ class ProviderTest(unittest.TestCase):
         raw = providers.mime(ROW).replace(b"Subject:", b"Cc: extra@fixture.invalid\r\nSubject:", 1)
         self.assertFalse(providers.matches_sent(raw, ROW))
 
+    def test_opt_out_uses_authored_text_and_ignores_automatic_or_quoted_requests(self):
+        from email.message import EmailMessage
+        cases = [
+            ("plain", "Hi,\nPlease unsubscribe me.\n> earlier text", "opt_out"),
+            ("plain", "Hi\nplease remove me from your mailing list", "opt_out"),
+            ("plain", "No me envíen más correos", "opt_out"),
+            ("plain", "> STOP\nThanks for your note", "reply"),
+            ("plain", "Do not unsubscribe me", "reply"),
+            ("html", "<p>Please <b>unsubscribe</b> me.</p>", "opt_out"),
+            ("html", '<p>Interested</p><a href="/preferences">Unsubscribe</a>', "reply"),
+            ("html", '<p>Thanks</p><div class="gmail_quote"><div>STOP</div></div>', "reply"),
+            ("html", "<p>Thanks</p><blockquote><div>STOP</div></blockquote>", "reply"),
+        ]
+        for subtype, body, expected in cases:
+            with self.subTest(body=body):
+                msg = EmailMessage()
+                msg["From"] = ROW["recipient"]
+                msg.set_content(body, subtype=subtype)
+                proof = providers.Proof("fixture", at=5)
+                self.assertEqual(providers.inbound(msg.as_bytes(), proof, ROW["sender"]).kind, expected)
+                msg["Auto-Submitted"] = "auto-replied"
+                self.assertEqual(providers.inbound(msg.as_bytes(), proof, ROW["sender"]).kind, "auto_reply")
+
     def test_auto_reply_and_dsn_are_stops(self):
         auto = providers.mime(ROW | {"sender": ROW["recipient"], "recipient": ROW["sender"]})
         auto = b"Auto-Submitted: auto-replied\r\n" + auto

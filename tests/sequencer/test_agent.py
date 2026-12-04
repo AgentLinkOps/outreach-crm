@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 from sequencer import agent_tools, handoff, native, packets, setup, worker
 from sequencer.providers import Proof
-from sequencer.store import Refused, Store, now
+from sequencer.store import Refused, Store, digest, now
 
 PROJECT = "fixture"
 MAILBOX = "native"
@@ -120,6 +120,39 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(handoff.export(self.store, PROJECT, bindings)["events"], [])
         result = handoff.export(self.store, PROJECT, bindings, include_agent_attested=True)
         self.assertEqual({x["request"]["outcome"] for x in result["events"]}, {"contacted", "do_not_contact"})
+
+    def test_review_existing_packet_after_first_observed_send(self):
+        first, follow = self.start()
+        native.claim(self.store, PROJECT, MAILBOX, first)
+        native.sent(self.store, PROJECT, MAILBOX, first, evidence())
+        packet_record = packets.read(self.store, PROJECT, "case-1")
+        body = packet()["steps"][1]["body"]
+        old = digest(FROM, TO, packet_record["enrollment"], 2, SUBJECT, body)
+        db = self.store.db
+        db.execute("INSERT INTO copy_versions VALUES (?,?,?,?)", (follow, old, SUBJECT, body))
+        db.execute("UPDATE queue SET version=? WHERE id=?", (old, follow))
+        db.execute("INSERT INTO decisions(slot,digest,decision,reviewer,at) VALUES (?,?,'approve','legacy',?)",
+                   (follow, old, now()))
+        self.assertIsNone(native.due(self.store, PROJECT, MAILBOX)["due"])
+        with self.assertRaisesRegex(Refused, "restage"):
+            self.store.decide(follow, old, "approve", "reviewer")
+        result = packets.approve(self.store, PROJECT, "case-1", packet_record["digest"], "local reviewer")
+        self.assertEqual(result["already_reserved"], 1)
+        self.assertEqual(native.due(self.store, PROJECT, MAILBOX)["due"]["slot"], follow)
+        self.assertEqual(db.execute("SELECT count(*) FROM attempts").fetchone()[0], 1)
+
+    def test_alias_reply_holds_only_the_verified_thread(self):
+        first, _ = self.start()
+        native.claim(self.store, PROJECT, MAILBOX, first)
+        native.sent(self.store, PROJECT, MAILBOX, first, evidence())
+        result = native.reply(self.store, PROJECT, MAILBOX, first, {
+            "provider_id": "alias-reply", "thread_id": "thread-1", "received_at": now(),
+            "sender": "alias@fixture.invalid", "kind": "opt_out"})
+        self.assertEqual(result["state"], "needs_review")
+        self.assertIsNone(native.due(self.store, PROJECT, MAILBOX)["due"])
+        self.assertEqual(self.store.db.execute("SELECT stopped FROM enrollments").fetchone()[0], "needs_review")
+        self.assertEqual(self.store.db.execute("SELECT count(*) FROM suppressions").fetchone()[0], 0)
+        self.assertEqual(self.store.db.execute("SELECT count(*) FROM outcomes WHERE kind!='send'").fetchone()[0], 0)
 
     def test_native_delay_and_thread_are_checked_before_claim(self):
         first, followup = self.start(delay=600)

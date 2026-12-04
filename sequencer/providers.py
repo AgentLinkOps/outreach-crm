@@ -12,6 +12,7 @@ from email import policy
 from email.message import EmailMessage
 from email.parser import BytesParser
 from email.utils import formatdate
+from html.parser import HTMLParser
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.parse import quote, urlencode
@@ -25,7 +26,60 @@ ZOHO_SUFFIXES = {"us": "com", "eu": "eu", "in": "in", "au": "com.au", "jp": "jp"
 MAX_SCAN = 250
 MAX_MESSAGE = 2_000_000
 MESSAGE_ID = re.compile(r"<[^<>\s]+>")
-OPT_OUT = re.compile(r"^\s*(unsubscribe|opt out|stop emailing me|remove me)[.!\s]*$", re.I)
+# Match a self-contained request, never a mailing-list footer embedded in prose.
+OPT_OUT = re.compile(
+    r"(?:not interested[,;.! ]+)?(?:please\s+)?(?:unsubscribe(?: me)?|opt[ -]out|stop|"
+    r"stop (?:emailing|contacting) me|remove me(?: from (?:your|the) (?:mailing )?list)?|"
+    r"take me off (?:your|the) (?:mailing )?list|do not (?:email|contact) me(?: again)?|"
+    r"no me env[ií]en m[aá]s correos)(?:[, ]+please)?[.!\s]*", re.I,
+)
+
+
+class ReplyHTML(HTMLParser):
+    """Extract visible reply text and skip quoted or non-visible blocks."""
+    def __init__(self):
+        super().__init__()
+        self.parts = []
+        self.hidden = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        classes = (attrs.get("class") or "").lower().split()
+        if tag in {"blockquote", "script", "style", "head", "a"} or any(
+            c in {"gmail_quote", "gmail_signature", "yahoo_quoted", "moz-cite-prefix"} for c in classes
+        ) or (self.hidden and tag == self.hidden[-1]):
+            self.hidden.append(tag)
+        if tag in {"br", "p", "div", "li", "blockquote"}:
+            self.parts.append("\n")
+
+    def handle_endtag(self, tag):
+        if self.hidden and tag == self.hidden[-1]:
+            self.hidden.pop()
+        if tag in {"p", "div", "li"}:
+            self.parts.append("\n")
+
+    def handle_data(self, data):
+        if not self.hidden:
+            self.parts.append(data)
+
+
+def requests_opt_out(message):
+    part = message.get_body(preferencelist=("plain", "html"))
+    if part is None:
+        return False
+    text = part.get_content()
+    if part.get_content_subtype() == "html":
+        parser = ReplyHTML()
+        parser.feed(text)
+        parser.close()
+        text = "".join(parser.parts)
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("-----Original Message-----") or line == "--" or (line.startswith("On ") and line.endswith(" wrote:")):
+            break
+        if OPT_OUT.fullmatch(line):
+            return True
+    return False
 
 
 @dataclass(frozen=True)
@@ -124,10 +178,11 @@ def inbound(raw, proof, own_address):
                 payload = part.get_payload()
                 values = [msg.get("Message-ID", "") for msg in payload] if isinstance(payload, list) else [payload]
                 refs.extend(MESSAGE_ID.findall(" ".join(map(str, values))))
-    if kind == "reply" and OPT_OUT.fullmatch(plain_text(message).split("\n", 1)[0]):
-        kind = "opt_out"
-    if kind == "reply" and str(message["Auto-Submitted"] or "no").lower() != "no":
-        kind = "auto_reply"
+    if kind == "reply":
+        if str(message["Auto-Submitted"] or "no").lower() != "no":
+            kind = "auto_reply"
+        elif requests_opt_out(message):
+            kind = "opt_out"
     messages = MESSAGE_ID.findall(str(message["Message-ID"] or ""))
     event_id = messages[0] if len(messages) == 1 else proof.provider_id
     return Inbound(event_id, sender, tuple(refs), kind, proof.at, proof.thread_id, proof.provider_id)

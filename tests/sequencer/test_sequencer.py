@@ -77,17 +77,35 @@ class TestSequencer(unittest.TestCase):
 
     def test_dry_run_copy_changes_hold_and_exact_review(self):
         enrollment, packet = self.stage()
+        original_due = self.store.db.execute("SELECT due FROM queue WHERE id=?", (packet["slot"],)).fetchone()[0]
         self.assertEqual(worker.run(self.store, "google1")["candidate"], packet["slot"])
         self.assertIsNone(self.store.profile("google1")["cursor"])
         self.assertEqual(self.store.db.execute("SELECT count(*) FROM attempts").fetchone()[0], 0)
-        self.store.stage(enrollment, 1, now(), SUBJECT, "Different body")
-        self.store.stage(enrollment, 1, now(), SUBJECT, BODY)
+        self.store.stage(enrollment, 1, original_due, SUBJECT, "Different body")
+        self.store.stage(enrollment, 1, original_due, SUBJECT, BODY)
         self.assertIsNone(self.run_mailbox()["attempt"])
         self.store.decide(packet["slot"], packet["digest"], "approve", "reviewer")
         self.assertEqual(self.run_mailbox()["state"], "accepted")
         self.assertEqual(self.fake.submissions[0]["body"], BODY)
         with self.assertRaises(Refused):
             self.store.stage(enrollment, 1, now(), SUBJECT, "Unapproved")
+
+    def test_moving_approved_work_requires_a_new_review(self):
+        enrollment, original = self.stage()
+        for due, delay in ((0, 0), (0, 3600), (0, 0)):
+            updated = self.store.stage(enrollment, 1, due, SUBJECT, BODY, wait_seconds=delay)
+            self.assertIsNone(self.store.eligible("google1", now()))
+            with self.assertRaises(Refused):
+                self.store.decide(original["slot"], original["digest"], "approve", "reviewer")
+            self.store.decide(updated["slot"], updated["digest"], "approve", "reviewer")
+            self.assertIsNotNone(self.store.eligible("google1", now()))
+
+    def test_known_recipient_opts_out_before_first_attempt(self):
+        self.stage()
+        self.fake.events = [Inbound("opt-before-send", RECIPIENT, (), "opt_out", now())]
+        self.assertIsNone(self.run_mailbox()["attempt"])
+        self.assertEqual(self.store.db.execute("SELECT value FROM suppressions").fetchone()[0], RECIPIENT)
+        self.assertEqual(self.fake.submissions, [])
 
     def test_proven_sent_anchors_followup_and_opt_out_stops_other_mailbox(self):
         _, initial = self.stage()

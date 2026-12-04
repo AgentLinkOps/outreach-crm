@@ -76,14 +76,20 @@ def approve(store, project, packet_id, checksum, reviewer):
         require(row["digest"] == checksum, "review must match the exact packet digest")
         steps = row["payload"]["steps"]
         drafts = store.db.execute(
-            """SELECT q.id, q.version, q.due, q.wait_seconds, v.subject, v.body
+            """SELECT q.id, q.step, q.version, q.due, q.wait_seconds, v.subject, v.body
                FROM queue q JOIN copy_versions v ON (v.slot,v.digest) = (q.id,q.version)
                WHERE q.enrollment = ? ORDER BY q.step""", (row["enrollment"],),
         ).fetchall()
         require(len(drafts) == len(steps), "packet drafts have changed")
+        reserved = 0
         for draft, step in zip(drafts, steps, strict=True):
             body = step["body"].replace("\r\n", "\n").replace("\r", "\n")
             require((draft["subject"], draft["body"], draft["due"], draft["wait_seconds"])
                     == (step["subject"], body, 0, step["delay_seconds"]), "packet drafts have changed")
-            store.decide(draft["id"], draft["version"], "approve", reviewer)
-        return {"id": packet_id, "state": "approved", "steps": len(steps)}
+            if store.attempt_exists(draft["id"]):
+                reserved += 1
+                continue
+            current = store.stage(row["enrollment"], draft["step"], 0, step["subject"], body,
+                                  wait_seconds=step["delay_seconds"])
+            store.decide(draft["id"], current["digest"], "approve", reviewer)
+        return {"id": packet_id, "state": "approved", "steps": len(steps), "already_reserved": reserved}

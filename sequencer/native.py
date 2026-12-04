@@ -56,7 +56,8 @@ def due(store, project, mailbox, after_enrollment=""):
              WHERE latest.enrollment=e.id ORDER BY latest.step DESC LIMIT 1
            ) ORDER BY e.id LIMIT 21""", (mailbox, project, after_enrollment),
     )]
-    return {"due": next_draft, "pending": pending, "threads": threads[:20],
+    return {"due": next_draft, "pending": pending, "needs_reconciliation": store.mailbox_needs_reconciliation(mailbox),
+            "threads": threads[:20],
             "next_after": threads[19]["enrollment"] if len(threads) > 20 else None}
 
 
@@ -157,13 +158,14 @@ def reply(store, project, mailbox, slot, evidence):
                 "sender", "kind"} and evidence["kind"] in {"reply", "opt_out", "auto_reply"},
                 "invalid reply evidence")
         provider_id = ref(evidence["provider_id"])
-        require(provider_id != row["sent_id"] and evidence["thread_id"] == row["thread_id"]
-                and address(evidence["sender"]) == row["recipient"], "reply is outside the bound thread")
+        require(provider_id != row["sent_id"] and evidence["thread_id"] == row["thread_id"], "reply is outside the bound thread")
         stamp(evidence["received_at"], row["observed_at"], now() + 60)
-        event = Inbound(provider_id, row["recipient"], (), evidence["kind"],
+        sender = address(evidence["sender"])
+        event = Inbound(provider_id, sender, (), evidence["kind"],
                         evidence["received_at"], row["thread_id"], provider_id)
         store.record_inbound(mailbox, event, now(), slot=slot)
-        return {"slot": slot, "state": "stopped", "evidence_source": "agent_attested"}
+        return {"slot": slot, "state": "stopped" if sender == row["recipient"] else "needs_review",
+                "evidence_source": "agent_attested"}
 
 
 def pause(store, project, enrollment):

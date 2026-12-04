@@ -37,6 +37,7 @@ def preview(store, project):
         at = now()
         mailboxes = [
             {"mailbox": m["id"], "provider": m["provider"], "state": m["state"], "connection": m["mode"],
+             "needs_reconciliation": store.mailbox_needs_reconciliation(m["id"]),
              "due_draft": bool(store.eligible(m["id"], at, project=project))}
             for m in records
         ]
