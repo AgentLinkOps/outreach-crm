@@ -10,7 +10,7 @@ def list_sequences(store, project, after="", campaign=""):
         identifier(campaign)
     rows = store.db.execute(
         """WITH page AS (
-             SELECT e.id, e.campaign, e.mailbox, e.stopped, c.state AS campaign_state,
+             SELECT e.id, e.campaign, e.mailbox, (e.stopped IS NOT NULL) AS stopped, c.state AS campaign_state,
                     k.id AS packet_id
              FROM enrollments e JOIN campaigns c ON (c.project,c.id)=(e.project,e.campaign)
              LEFT JOIN packets k ON k.enrollment=e.id
@@ -35,5 +35,5 @@ def list_sequences(store, project, after="", campaign=""):
            LEFT JOIN decisions d ON d.id=(SELECT max(id) FROM decisions WHERE slot=q.id)
            GROUP BY p.id ORDER BY p.id""", (project, after, campaign, campaign),
     ).fetchall()
-    return {"project": project, "sequences": [dict(r) for r in rows[:50]],
+    return {"project": project, "sequences": [dict(r) | {"stopped": bool(r["stopped"])} for r in rows[:50]],
             "next_after": rows[49]["id"] if len(rows) > 50 else None}
