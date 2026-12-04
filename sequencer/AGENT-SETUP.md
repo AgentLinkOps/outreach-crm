@@ -6,19 +6,17 @@ Give this prompt to your agent from the directory containing the `sequencer/` pa
 
 ## 1. Try it offline
 
-Python 3.10+ and SQLite 3.38+ on a Mac or Linux machine. No Fleet or account is required for the offline example.
+Python 3.10+ and SQLite 3.38+ on a Mac or Linux machine. The offline example runs without an account.
 
 ```sh
-demo_dir="$(mktemp -d)"
-python3 -m sequencer --db "$demo_dir/workspace.sqlite" rehearse
-python3 -m sequencer --db "$demo_dir/workspace.sqlite" preview grok-rehearsal
+python3 demo.py
 ```
 
 You should see a private fixture workspace, two due sample drafts, and zero send attempts. Install the same source on your computer, a customer server, or the bot's machine if its storage survives restarts. Keep a single running copy of the database on a local disk. An automated direct worker needs a machine that is available when it should run.
 
 ## 2. Choose how mail leaves
 
-**Already connected email to Grok Bot or another agent?** Use that connection. From the checkout on the machine that will keep the database, substitute the From address shown in your mail connection:
+**Already connected email to your agent?** Use that connection. From the checkout on the machine that will keep the database, substitute the From address shown in your mail connection:
 
 ```sh
 python3 -m sequencer setup my-project --agent-from me@example.com
@@ -87,7 +85,7 @@ The operator performs the last two steps after inspecting the exact proposal and
 
 ## 4. Give the agent tools
 
-For a client that supports a local stdio MCP server, configure its executable as an absolute Python path, arguments as `-m sequencer --db /private/path/workspace.sqlite mcp my-project`, and working directory as the parent of the package. The server is pinned to that project and creates no network listener. It supports modern discovery and the legacy handshake. If your Grok Bot environment runs shell commands, use the same tools without MCP through `python3 -m sequencer agent-call my-project /private/request.json`. Use a mode-600 request file or pass `-` to read the request from stdin. For example, send `{"tool":"native_due","arguments":{"mailbox":"mail"}}`. Run commands in the selected bot machine's execution environment. Check the actual permissions and connector operations for the account. [MCP stdio transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio), [Grok Bot computer and apps](https://docs.x.ai/grok-bot/computer-and-apps)
+For a client that supports a local stdio MCP server, configure its executable as an absolute Python path, arguments as `-m sequencer --db /private/path/workspace.sqlite mcp my-project`, and working directory as the parent of the package. The server is pinned to that project and creates no network listener. It supports modern discovery and the legacy handshake. If your agent environment runs shell commands, use the same tools without MCP through `python3 -m sequencer agent-call my-project /private/request.json`. Use a mode-600 request file or pass `-` to read the request from stdin. For example, send `{"tool":"native_due","arguments":{"mailbox":"mail"}}`. Run commands in the selected bot machine's execution environment. Check the actual permissions and connector operations for the account. [MCP stdio transport](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio), [Grok Bot computer and apps](https://docs.x.ai/grok-bot/computer-and-apps)
 
 1. **Find work.** `native_due` takes `mailbox` and optional `after_enrollment`. Inspect `pending` first. When `daily_cap_reached` is true, the mailbox cannot reserve another slot at its current UTC daily cap. Inspect `threads` for new replies and use `next_after` to continue. An eligible slot is advisory until reserved.
 2. **Prepare one draft.** Call `prepare_native_draft` with `mailbox` and `slot`. For a follow-up also send `thread_check` with `thread_id`, `parent_provider_id`, actual `checked_at` Unix seconds, and `reply_found: false` only after reading that exact thread within two minutes. If the thread is unreadable or contains a reply, hold and record the observation. Reserve before creating a draft, then create it once. If the connector returns a durable draft ID, call `record_native_draft` with `mailbox`, `slot` and `provider_draft_id`. Ask the user to send it through their agent or provider. Always recheck local holds before offering a pending draft to the user.
