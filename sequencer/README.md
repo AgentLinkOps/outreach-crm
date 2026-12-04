@@ -1,15 +1,12 @@
 # Portable mailbox sequencer
 
-One operator, one workspace per SQLite database, multiple projects and mailboxes per workspace. Python 3.10+ with SQLite 3.38+ and its JSON functions, on macOS or Linux. The package uses the standard library. It runs outside the legacy CRM and has no Fleet, Git, Node, scheduler, or hosted-service dependency.
+One operator, one workspace per SQLite database, multiple projects and mailboxes per workspace. Python 3.10+ with SQLite 3.38+ and its JSON functions, on macOS or Linux. The package uses the Python standard library and keeps its workspace on local disk.
 
 Start with the [copy-paste agent setup](AGENT-SETUP.md) for native email tracking or direct mailbox mode.
 
 ## Offline bot rehearsal
 
-From the checkout, run `demo_dir="$(mktemp -d)"`, then
-`python3 -m sequencer --db "$demo_dir/workspace.sqlite" rehearse` to create a synthetic workspace.
-Run `python3 -m sequencer --db "$demo_dir/workspace.sqlite" preview grok-rehearsal` to read the
-redacted project status without credentials. Both mailboxes should show a due synthetic draft.
+Run `python3 demo.py` from the checkout. It prints the sample database path and the status of two fictional mailboxes. Both should have a due draft and zero send attempts.
 
 ## Local workflow
 
@@ -111,4 +108,4 @@ Use a dedicated staged database. The import produces an integrity-checked backup
 
 ## Optional AgentLinkOps outcome handoff
 
-`export-outcomes PROJECT BINDINGS` writes a bounded read-only packet to standard output. Give it a private mode-600 JSON array of reviewed v1 bindings containing `project`, `workspace_id`, `project_id`, `prospect_id`, `campaign_id`, `watch_id`, `contact_id`, `contact_revision`, `association_revision`, and `recipient_sha256`. It exports only exact campaign/recipient events for the selected project and at most 100 bindings and 100 events. Agent-attested native outcomes are excluded by default. Add `--include-agent-attested` only to a consciously reviewed export. The packet contains stable source and idempotency identities, request/revision fields and hashes. Message bodies, raw addresses and mailbox secrets stay local. Ambiguous sends and legacy history do not produce new events. The installed OC-0007 collector still reads the legacy ledgers. A reviewed reader must qualify this packet, exact live revisions and original-effect collection before connecting it to that runtime. Export performs no network request or send.
+`export-outcomes PROJECT BINDINGS` writes a bounded read-only packet to standard output. Give it a private mode-600 JSON array of reviewed v1 bindings containing `project`, `workspace_id`, `project_id`, `prospect_id`, `campaign_id`, `watch_id`, `contact_id`, `contact_revision`, `association_revision`, and `recipient_sha256`. It exports only exact campaign/recipient events for the selected project and at most 100 bindings and 100 events. Agent-attested native outcomes are excluded by default. Add `--include-agent-attested` only to a consciously reviewed export. The packet contains stable source and idempotency identities, request/revision fields and hashes. Message bodies, raw addresses and mailbox secrets stay local. Ambiguous sends and legacy history do not produce new events. Before importing an outcome into another system, verify the destination record and how that system handles repeated event IDs. Export performs no network request or send.

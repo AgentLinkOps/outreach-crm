@@ -5,11 +5,11 @@ from .store import Store, identifier, now, require
 PROJECT = "grok-rehearsal"
 
 
-def seed(path):
+def seed(path, project=PROJECT):
     Store.create(path)
     with Store(path) as store:
-        store.project(PROJECT)
-        store.campaign(PROJECT, "example", "active")
+        store.project(project)
+        store.campaign(project, "example", "active")
         store.mailbox("example-gmail", "gmail@fixture.invalid", "gmail",
                       {"audience": "workspace"}, "unused-gmail", 1)
         store.mailbox("example-zoho", "zoho@fixture.invalid", "zoho", {
@@ -17,10 +17,10 @@ def seed(path):
             "folders": ["INBOX"], "sent_folder": "Sent",
         }, "unused-zoho", 1)
         for mailbox in ("example-gmail", "example-zoho"):
-            contact = store.enroll(PROJECT, "example", mailbox, f"{mailbox}-to@fixture.invalid", mailbox)
+            contact = store.enroll(project, "example", mailbox, f"{mailbox}-to@fixture.invalid", mailbox)
             draft = store.stage(contact, 1, now(), "Offline fixture", "Synthetic rehearsal message.")
             store.decide(draft["slot"], draft["digest"], "approve", "fixture")
-        return preview(store, PROJECT)
+        return preview(store, project)
 
 
 def preview(store, project):

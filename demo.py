@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 
-from sequencer.rehearsal import PROJECT, preview, seed
+from sequencer.rehearsal import preview, seed
 from sequencer.store import Store
 
 
@@ -13,12 +13,14 @@ def main():
     directory = state / "outreach-crm-demo"
     directory.mkdir(mode=0o700, parents=True, exist_ok=True)
     # Use a fresh synthetic fixture when the workspace schema changes.
-    database = directory / "sample-v3.sqlite"
+    project = "sample-project"
+    database = directory / "sample-v4.sqlite"
     if database.exists():
         with Store(database, readonly=True) as store:
-            result = preview(store, PROJECT)
+            result = preview(store, project)
     else:
-        result = seed(database)
+        result = seed(database, project)
+    result["schema"] = "outreach-crm-demo/v1"
     print(json.dumps({"database": str(database), "campaign": "example", **result}, indent=2))
 
 
