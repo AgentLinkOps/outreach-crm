@@ -117,3 +117,15 @@ python3 -m sequencer agentlinkops-outcomes agentlinkops PACKET_ID
 ```
 
 The output contains selected requests for AgentLinkOps' existing `record_outreach_outcome` command. Use the correct authorized AgentLinkOps workspace and retain the same original source and idempotency IDs. Save each response privately and pass it to `collect-agentlinkops-outcome PROJECT PACKET_ID REQUEST_KEY RESPONSE_FILE` to confirm and retain the acknowledgment. Keep a changed-contact disposition or missing response for reconciliation. A supplied publication claim needs independent verification before counting it as a won link. The export performs no upload. Agent-attested native events remain opt-in with `--include-agent-attested`.
+
+## If a sender already runs your campaign
+
+Keep one sender responsible for each live mailbox and campaign. If your current sender owns the schedule, caps, recipient routing, suppression, and exact-message approvals, try this CRM with the offline example or a separate paused project. Binding the same From address here does not import those rules, its Sent history, or its approvals. A local daily cap counts this workspace's reservations; another sender can consume mailbox capacity independently.
+
+Check three things separately before moving live work:
+
+1. **Mailbox access.** Test the same connection the sender uses. For example, a successful SMTP login and read-only access to Sent establish different capabilities. Neither proves delivery. For an agent-managed mailbox, verify access through the agent itself.
+2. **Current campaign records.** Count the latest record per prospect ID inside the selected campaign. Edits in an append-only ledger can produce many rows for one prospect. Compare approvals to the exact current sender, recipient, copy and timing.
+3. **Send eligibility.** Evaluate the owning sender's window, caps, sender-domain release, recipient routing, stops and unresolved attempts. A missing route is unknown; determine what the current sender actually does with it. Record the routing evidence if that policy requires it. An activation decision and an observed DNS or bounce check are separate facts.
+
+For a cutover, stop the original writers, reconcile provider attempts and mailbox capacity, and verify the replacement against a frozen copy before changing a schedule. See [legacy import and rollback](README.md#frozen-legacy-import-and-rollback).
