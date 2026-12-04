@@ -29,8 +29,10 @@ def collect(store, mailbox, provider, *, project=None):
 def run(store, mailbox, connect=None, *, execute=False, project=None):
     profile = store.profile(mailbox)
     if not execute:
-        row = store.eligible(mailbox, now(), project=project)
-        return {"mode": "dry-run", "candidate": row["id"] if row else None,
+        at = now()
+        capped = store.daily_cap_reached(mailbox, profile["daily_cap"], at)
+        row = None if capped else store.eligible(mailbox, at, project=project)
+        return {"mode": "dry-run", "daily_cap_reached": capped, "candidate": row["id"] if row else None,
                 "health": profile["health"], "state": profile["state"]}
     require(profile["mode"] == "direct", "native mailbox is managed by its agent")
     require(profile["state"] == "configured", "mailbox is disconnected or revoked")

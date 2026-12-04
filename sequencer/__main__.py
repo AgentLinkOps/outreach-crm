@@ -6,13 +6,14 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from . import agent_tools, agentlinkops, gmail_setup, handoff, legacy, packets, rehearsal, setup, worker
+from . import __version__, worklist, doctor, agent_tools, agentlinkops, gmail_setup, handoff, legacy, packets, rehearsal, setup, worker
 from .providers import adapter
 from .store import Refused, Store, private_file, require
 
 
 def parser():
     cli = argparse.ArgumentParser(description=__doc__)
+    cli.add_argument("--version", action="version", version="Outreach CRM " + __version__)
     state_root = Path(os.environ.get("XDG_STATE_HOME") or (Path.home() / ".local" / "state"))
     cli.add_argument("--db", type=Path, default=state_root / "portable-sequencer" / "workspace.sqlite")
     commands = cli.add_subparsers(dest="command", required=True)
@@ -23,6 +24,7 @@ def parser():
             sub.add_argument(field)
         return sub
 
+    command("doctor")
     command("init").add_argument("--workspace")
     command("upgrade")
     wizard = command("setup", "project")
@@ -43,6 +45,9 @@ def parser():
     outcomes = command("agentlinkops-outcomes", "project")
     outcomes.add_argument("ids", nargs="+")
     outcomes.add_argument("--include-agent-attested", action="store_true")
+    work = command("sequences", "project")
+    work.add_argument("--after", default="")
+    work.add_argument("--campaign", default="")
     command("review-packet", "project", "id")
     review = command("approve-packet", "project", "id", "digest")
     review.add_argument("--reviewer", required=True)
@@ -115,6 +120,8 @@ def execute(store, args):
         case "agentlinkops-outcomes":
             bindings = agentlinkops.selected_bindings(store, args.project, args.ids)
             return handoff.export(store, args.project, bindings, include_agent_attested=args.include_agent_attested)
+        case "sequences":
+            return worklist.list_sequences(store, args.project, args.after, args.campaign)
         case "review-packet":
             return packets.read(store, args.project, args.id)
         case "approve-packet":
@@ -224,7 +231,9 @@ def execute(store, args):
 def main():
     args = parser().parse_args()
     try:
-        if args.command == "init":
+        if args.command == "doctor":
+            result = doctor.inspect(args.db)
+        elif args.command == "init":
             Store.create(args.db, args.workspace)
             result = {"ok": True}
         elif args.command == "upgrade":
@@ -241,7 +250,7 @@ def main():
         elif args.command == "rehearse":
             result = rehearsal.seed(args.db)
         else:
-            with Store(args.db, readonly=args.command in {"preview", "grok-preview"}) as store:
+            with Store(args.db, readonly=args.command in {"preview", "grok-preview", "sequences", "review-packet"}) as store:
                 result = execute(store, args)
         print(json.dumps(result, indent=2))
         return 2 if result.get("state") in {"unknown", "hold"} else 0

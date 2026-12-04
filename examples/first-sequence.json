@@ -1,0 +1,14 @@
+{
+  "schema": "sequencer-handoff/v1",
+  "id": "first-review",
+  "project": "sample",
+  "campaign": "introductions",
+  "prospect": "sample-editor",
+  "recipient": "editor@example.invalid",
+  "mailbox": "mail",
+  "sender": "operator@example.invalid",
+  "steps": [
+    {"subject": "Sample introduction", "body": "This is a fictional draft for local review.", "delay_seconds": 0},
+    {"subject": "Sample introduction", "body": "This is the fictional follow-up.", "delay_seconds": 604800}
+  ]
+}

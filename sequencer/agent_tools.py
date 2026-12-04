@@ -1,7 +1,7 @@
 """Project-scoped agent tools with an offline CLI and a local MCP transport."""
 import json
 
-from . import agentlinkops, native, packets, rehearsal
+from . import __version__, worklist, agentlinkops, native, packets, rehearsal
 from .store import Refused, require
 
 STRING = {"type": "string"}
@@ -44,6 +44,14 @@ TOOLS = {
     "stop_agentlinkops_handoff": (
         "Stop future local admission for one exact handoff and report any outstanding original.",
         {"packet_id": STRING, "handoff_sha256": STRING}, (), agentlinkops.stop_handoff,
+    ),
+    "list_sequences": (
+        "List up to 50 sequences in this project. Review counts, campaign state and observed sends; page with next_after.",
+        {"after": STRING, "campaign": STRING}, ("after", "campaign"), worklist.list_sequences,
+    ),
+    "review_sequence": (
+        "Read the original staged packet and its digest for human review. Does not approve it.",
+        {"packet_id": STRING}, (), packets.read,
     ),
     "sequence_status": (
         "Read a redacted project summary, including a migration hold.",
@@ -96,7 +104,7 @@ def call(store, project, name, arguments):
 LEGACY = {"2025-11-25", "2025-06-18", "2025-03-26"}
 MODERN = "2026-07-28"
 VERSION_KEY = "io.modelcontextprotocol/protocolVersion"
-SERVER = {"serverInfo": {"name": "portable-sequencer", "version": "0.2.0"},
+SERVER = {"serverInfo": {"name": "portable-sequencer", "version": __version__},
           "capabilities": {"tools": {}}}
 MAX_LINE = 2_000_000
 

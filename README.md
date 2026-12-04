@@ -18,6 +18,10 @@ You should see campaign `example`, a Gmail and a Zoho mailbox each with `due_dra
 
 To use this checkout from another directory, symlink its executable into a directory on your PATH. For example, after creating `~/.local/bin`, run `ln -s "$PWD/outreach-crm" "$HOME/.local/bin/outreach-crm"` from the checkout. Run `outreach-crm --help` to verify the installation.
 
+## Review a campaign before connecting email
+
+[Try the two-message walkthrough](examples/README.md) to stage a fictional sequence, find it again by campaign, and inspect the exact draft before approval. A shell agent uses `sequences PROJECT`; an MCP agent uses `list_sequences` and `review_sequence`. Run `./outreach-crm doctor` to check the Python runtime and selected workspace offline.
+
 ## Set up a real project
 
 - **Already connected email to Grok Bot or another agent?** [Bind its sender address](sequencer/AGENT-SETUP.md#2-choose-how-mail-leaves). Use your existing mail connection and this repo on its own. The guide covers full mailbox access, read-only access, and draft-only connections.

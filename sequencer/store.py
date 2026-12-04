@@ -363,13 +363,16 @@ class Store:
             row = self.eligible(mailbox, at, project=project)
             return self.reserve_slot(profile, row, at)
 
+    def daily_cap_reached(self, mailbox, daily_cap, at):
+        used = self.db.execute("SELECT count(*) FROM attempts WHERE mailbox = ? AND begun >= ?",
+                               (mailbox, at // 86400 * 86400)).fetchone()[0]
+        return used >= daily_cap
+
     def reserve_slot(self, profile, row, at):
         if row is None:
             return None
         mailbox = profile["id"]
-        used = self.db.execute("SELECT count(*) FROM attempts WHERE mailbox = ? AND begun >= ?",
-                               (mailbox, at // 86400 * 86400)).fetchone()[0]
-        if used >= profile["daily_cap"]:
+        if self.daily_cap_reached(mailbox, profile["daily_cap"], at):
             return None
         workspace = self.db.execute("SELECT id FROM workspace").fetchone()[0]
         internet_id = f"<{digest(workspace, row['id'])}@{row['sender'].split('@')[1]}>"

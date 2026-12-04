@@ -27,7 +27,7 @@ def native_profile(store, mailbox, *, connected=True):
 def due(store, project, mailbox, after_enrollment=""):
     store.check_project(project)
     store.check_binding(project, mailbox)
-    native_profile(store, mailbox, connected=False)
+    profile = native_profile(store, mailbox, connected=False)
     pending = [dict(row) for row in store.db.execute(
         """SELECT a.slot, a.begun, a.state, p.recipient, v.subject, e.stopped,
                   nd.provider_draft_id
@@ -39,7 +39,9 @@ def due(store, project, mailbox, after_enrollment=""):
            WHERE a.mailbox=? AND e.project=? AND a.state IN ('begun','unknown')
            ORDER BY a.begun, a.slot LIMIT 20""", (mailbox, project),
     )]
-    row = store.eligible(mailbox, now(), project=project)
+    at = now()
+    capped = store.daily_cap_reached(mailbox, profile["daily_cap"], at)
+    row = None if capped else store.eligible(mailbox, at, project=project)
     next_draft = None
     if row:
         next_draft = {field: row[field] for field in (
@@ -56,7 +58,7 @@ def due(store, project, mailbox, after_enrollment=""):
              WHERE latest.enrollment=e.id ORDER BY latest.step DESC LIMIT 1
            ) ORDER BY e.id LIMIT 21""", (mailbox, project, after_enrollment),
     )]
-    return {"due": next_draft, "pending": pending, "needs_reconciliation": store.mailbox_needs_reconciliation(mailbox),
+    return {"due": next_draft, "daily_cap_reached": capped, "pending": pending, "needs_reconciliation": store.mailbox_needs_reconciliation(mailbox),
             "threads": threads[:20],
             "next_after": threads[19]["enrollment"] if len(threads) > 20 else None}
 

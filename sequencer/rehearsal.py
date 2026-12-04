@@ -31,16 +31,19 @@ def preview(store, project):
         row = store.db.execute("SELECT imported FROM projects WHERE id = ?", (project,)).fetchone()
         require(row is not None, "unknown project")
         records = store.db.execute(
-            """SELECT m.id, m.provider, m.state, m.mode FROM mailboxes m
+            """SELECT m.id, m.provider, m.state, m.mode, m.daily_cap FROM mailboxes m
                JOIN project_mailboxes b ON b.mailbox = m.id WHERE b.project = ? ORDER BY m.id""", (project,),
         ).fetchall()
         at = now()
-        mailboxes = [
-            {"mailbox": m["id"], "provider": m["provider"], "state": m["state"], "connection": m["mode"],
-             "needs_reconciliation": store.mailbox_needs_reconciliation(m["id"]),
-             "due_draft": bool(store.eligible(m["id"], at, project=project))}
-            for m in records
-        ]
+        mailboxes = []
+        for m in records:
+            capped = store.daily_cap_reached(m["id"], m["daily_cap"], at)
+            mailboxes.append({
+                "mailbox": m["id"], "provider": m["provider"], "state": m["state"], "connection": m["mode"],
+                "needs_reconciliation": store.mailbox_needs_reconciliation(m["id"]),
+                "daily_cap_reached": capped,
+                "due_draft": not capped and bool(store.eligible(m["id"], at, project=project)),
+            })
         attempt_count = store.db.execute(
             """SELECT count(*) FROM attempts a JOIN queue q ON q.id = a.slot
                JOIN enrollments e ON e.id = q.enrollment WHERE e.project = ?""", (project,),
